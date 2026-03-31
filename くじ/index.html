@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>くじ引きシステム</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 24px;
+        }
+        #remaining {
+            margin-top: 10px;
+            font-size: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 18px;
+        }
+        /* ガチャガチャの画像と結果画像を重ねる */
+        .image-container {
+            position: relative;
+            width: 300px;
+            margin: 0 auto; 
+        }
+        /* ガチャガチャの画像 */
+        #gachaImage {
+            width: 100%;
+            z-index: 1; /* ガチャガチャの画像は最背面 */
+        }
+        /* カプセル画像 */
+        #image {
+            position: absolute;
+            top: 0; /* ガチャガチャの画像の上に重ねる */
+            left: 0;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            z-index: 2; /* カプセルは中間のレイヤーに表示 */
+        }
+        #image.fade-in {
+            opacity: 1;
+        }
+        /* パック画像 */
+        #nextImage {
+            position: absolute;
+            top: 0; /* ガチャガチャの画像の上に重ねる */
+            left: 0;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            z-index: 3; /* 次の画像は一番上に表示 */
+        }
+        #nextImage.fade-in {
+            opacity: 1;
+        }
+        #gachaImage.shake {
+            animation: shake 0.5s ease-in-out 3;
+        }
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-20px);
+            }
+            50% {
+                transform: translateX(20px);
+            }
+            75% {
+                transform: translateX(-20px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>参加賞くじ引き</h1>
+
+    <!-- ガチャガチャと結果画像を重ねるコンテナ -->
+    <div class="image-container">
+        <img id="gachaImage" src="image/gachagacha.png" alt="ガチャガチャ" width="300">
+        <img id="image" src="" alt="くじ結果" width="300">
+        <img id="nextImage" src="" alt="次の画像" width="300">
+    </div>
+
+    <button id="drawButton">くじを引く</button>
+    <div id="result">結果: まだ引かれていません</div>
+    <div id="remaining">残りのくじ: 32</div>
+    <button id="resetButton" style="display:none;">戻る</button>
+
+    <script>
+        // くじのリスト
+        let lottery = ["ちょうでん", "ちょうでん", "ちょうでん", "ちょうでん", "ちょうでん", "ちょうでん",
+                       "楽園", "楽園", "楽園", "楽園", "楽園", "楽園",
+                       "ないと", "ないと", "ないと", "ないと", "ないと", "ないと",
+                       "ステラ", "ステラ", "ステラ", "ステラ", "ステラ", "ステラ",
+                       "トリプレット", "トリプレット", "トリプレット", "トリプレット", "トリプレット", "トリプレット",
+                       "すのー", "すのー"];
+
+        // まぜる関数
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // まぜる
+        shuffle(lottery);
+
+        // カプセルの画像ぱす
+        const images = {
+            "ちょうでん": "image/yelloowcs.png",
+            "楽園": "image/bluecs.png",
+            "ないと": "image/purplecs.png",
+            "ステラ": "image/greencs.png",
+            "トリプレット": "image/pinkcs.png",
+            "すのー": "image/gold.png"
+        };
+
+        // パックの画像ぱす
+        const nextImages = {
+            "ちょうでん": "image/tyouden.png",
+            "楽園": "image/rakuen.png",
+            "ないと": "image/night.png",
+            "ステラ": "image/sutera.png",
+            "トリプレット": "image/triple.png",
+            "すのー": "image/snow.png"
+        };
+
+        // あにめーしょん
+        function shakeGacha(callback) {
+            const gachaImage = document.getElementById('gachaImage');
+            gachaImage.classList.add('shake');
+            setTimeout(() => {
+                gachaImage.classList.remove('shake');
+                callback();
+            }, 1500); // 揺れの時間（3回揺れるので1.5秒）
+        }
+
+        // くじを引き処理
+        document.getElementById('drawButton').addEventListener('click', function() {
+            if (lottery.length > 0) {
+                shakeGacha(() => {
+                    // 1回ひく
+                    const result = lottery.pop();
+                    // 結果を表示
+                    document.getElementById('result').innerText = "結果: " + result;
+                    // 残りの数を表示する
+                    document.getElementById('remaining').innerText = "残りのくじ: " + lottery.length;
+
+                    // 画像のパスのばしょ
+                    const imageUrl = images[result];
+                    const imageElement = document.getElementById('image');
+                    const nextImageElement = document.getElementById('nextImage');
+
+                    // 結果画像
+                    imageElement.src = imageUrl;
+                    imageElement.alt = result;
+
+                    // フェードイン
+                    imageElement.classList.remove('fade-in'); // リセット
+                    setTimeout(() => {
+                        imageElement.classList.add('fade-in');
+                    }, 100); // 1秒後
+
+                    // 次の画像の設定
+                    const nextImageUrl = nextImages[result];
+                    nextImageElement.src = nextImageUrl;
+                    nextImageElement.alt = result;
+
+                    // フェードイン
+                    nextImageElement.classList.remove('fade-in'); // リセット
+                    setTimeout(() => {
+                        nextImageElement.classList.add('fade-in');
+                    }, 100); // 1秒後にフェードイン
+
+                    // 戻るボタン
+                    document.getElementById('resetButton').style.display = 'inline-block';
+                    document.getElementById('drawButton').style.display = 'none';
+                });
+            } else {
+                document.getElementById('result').innerText = "結果: くじはすべて引かれました";
+                document.getElementById('remaining').innerText = "残りのくじ: 0";
+                document.getElementById('image').src = "";
+                document.getElementById('image').alt = "";
+                document.getElementById('nextImage').src = "";
+                document.getElementById('nextImage').alt = "";
+            }
+        });
+
+        // 戻るボタンの処理
+        document.getElementById('resetButton').addEventListener('click', function() {
+            // 結果をリセット
+            document.getElementById('result').innerText = "結果: まだ引かれていません";
+            document.getElementById('remaining').innerText = "残りのくじ: " + lottery.length;
+            document.getElementById('image').src = "";
+            document.getElementById('image').alt = "";
+            document.getElementById('nextImage').src = "";
+            document.getElementById('nextImage').alt = "";
+            document.getElementById('resetButton').style.display = 'none';
+            document.getElementById('drawButton').style.display = 'inline-block';
+        });
+    </script>
+</body>
+</html>
